@@ -30,6 +30,8 @@
 
 
 #include "betadisk.h"
+#include "betadisk_fdc.h"
+#include "screen.h"
 #include "cpu.h"
 #include "debug.h"
 #include "utils.h"
@@ -82,6 +84,30 @@ z80_bit trd_persistent_writes={1};
 //http://problemkaputt.de/zxdocs.htm#spectrumdiscbetabetaplusbeta128diskinterfacetrdos
 
 void betadisk_format_disk(void);
+
+/* El modelo de puertos se limita a Pentagon; los demás conservan su ruta. */
+extern z80_byte *trd_memory_pointer;
+static struct betadisk_fdc pentagon_fdc;
+static uint64_t pentagon_fdc_tstates;
+static int pentagon_fdc_instruction_start;
+int betadisk_pentagon_fdc_enabled(void)
+{
+    return MACHINE_IS_PENTAGON && trd_enabled.v;
+}
+static uint64_t pentagon_fdc_now(void)
+{
+    int elapsed=t_estados-pentagon_fdc_instruction_start;
+    if (elapsed<0) elapsed+=screen_testados_total;
+    return pentagon_fdc_tstates+elapsed;
+}
+z80_byte betadisk_pentagon_read_port(z80_byte port)
+{
+    return betadisk_fdc_read(&pentagon_fdc,port,pentagon_fdc_now());
+}
+void betadisk_pentagon_write_port(z80_byte port,z80_byte value)
+{
+    betadisk_fdc_write(&pentagon_fdc,port,value,pentagon_fdc_now(),trd_memory_pointer,TRD_FILE_SIZE);
+}
 
 void betadisk_handle_trdos_traps(void)
 {
@@ -207,6 +233,9 @@ void betadisk_cambio_pagina(z80_int dir)
 
 void betadisk_reset(void)
 {
+    betadisk_fdc_reset(&pentagon_fdc);
+    pentagon_fdc_tstates=0;
+    pentagon_fdc_instruction_start=t_estados;
 
 	betadisk_active.v=0;
 
@@ -232,8 +261,11 @@ void betadisk_show_activity(void)
 
 z80_byte cpu_core_loop_betadisk(z80_int dir GCC_UNUSED, z80_byte value GCC_UNUSED)
 {
+    /* Contar T-estados emulados también en el core reducido y el depurador. */
+    if (MACHINE_IS_PENTAGON) pentagon_fdc_instruction_start=t_estados;
 	//Llamar a anterior
 	debug_nested_core_call_previous(betadisk_nested_id_core);
+    if (MACHINE_IS_PENTAGON) pentagon_fdc_tstates=pentagon_fdc_now();
 
 
 	//http://problemkaputt.de/zxdocs.htm#spectrumdiscbetabetaplusbeta128diskinterfacetrdos
