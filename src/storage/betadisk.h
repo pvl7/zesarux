@@ -39,6 +39,9 @@ extern void betadisk_enable(void);
 extern void betadisk_disable(void);
 
 extern void betadisk_reset(void);
+extern int betadisk_pentagon_fdc_enabled(void);
+extern z80_byte betadisk_pentagon_read_port(z80_byte port);
+extern void betadisk_pentagon_write_port(z80_byte port,z80_byte value);
 
 extern int betadisk_simulated_motor;
 

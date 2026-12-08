@@ -7134,6 +7134,10 @@ z80_byte lee_puerto_spectrum_no_time(z80_byte puerto_h,z80_byte puerto_l)
 
         if (betadisk_check_if_rom_area(reg_pc) || (MACHINE_IS_SCORPION && scorpion_trdos_is_active() && reg_pc<0x4000)) {
 
+            if (betadisk_pentagon_fdc_enabled() &&
+                (puerto_l==0xff || puerto_l==0x1f || puerto_l==0x3f || puerto_l==0x5f || puerto_l==0x7f))
+                return betadisk_pentagon_read_port(puerto_l);
+
             z80_byte return_value;
 
            if (puerto_l==0xFF) {
@@ -9281,6 +9285,10 @@ Port: 10-- ---- ---- --0-
     if (betadisk_enabled.v || (MACHINE_IS_SCORPION && scorpion_trdos_is_active() && trd_enabled.v)) {
         if (betadisk_check_if_rom_area(reg_pc) || (MACHINE_IS_SCORPION && scorpion_trdos_is_active() && reg_pc<0x4000)) {
 
+
+         if (betadisk_pentagon_fdc_enabled() &&
+             (puerto_l==0xff || puerto_l==0x1f || puerto_l==0x3f || puerto_l==0x5f || puerto_l==0x7f))
+             betadisk_pentagon_write_port(puerto_l,value);
 
          if (puerto_l==0xFF) {
                //debug_printf (VERBOSE_DEBUG,"Writing port betadisk %02X%02XH value %02XH Beta Disk Status PC=%04XH",puerto_h,puerto_l,value,reg_pc);
